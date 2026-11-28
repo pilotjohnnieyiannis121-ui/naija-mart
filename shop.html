@@ -63,6 +63,7 @@ dialog{border:0;border-radius:24px;padding:0;width:calc(100% - 22px);max-width:5
 .pl{display:inline-flex;gap:6px;align-items:center;border-radius:99px;padding:4px 12px;font-size:.8rem;font-weight:800;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#1D2822}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.acts .full{grid-column:1/-1}
 .btn.lt2{border-color:#fff;color:#fff}
+.stars{color:#E2A400;letter-spacing:1px}.rvw{padding:10px 0;border-top:1px solid var(--ln)}.rvw:first-child{border-top:0}
 </style>
 </head>
 <body>
@@ -73,8 +74,8 @@ dialog{border:0;border-radius:24px;padding:0;width:calc(100% - 22px);max-width:5
 const firebaseConfig={apiKey:"AIzaSyCRQapXUQ32P4tpKaMiS11uccUc-z5k9yg",authDomain:"naija-mart-35ba6.firebaseapp.com",projectId:"naija-mart-35ba6",appId:"1:761759831734:web:2780ba182d5947d0cff817"};
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut,sendEmailVerification,updateProfile} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,addDoc,collection,query,where,orderBy,limit,getDocs,writeBatch,onSnapshot,serverTimestamp,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+import {getFirestore,initializeFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,addDoc,collection,query,where,orderBy,limit,getDocs,writeBatch,onSnapshot,serverTimestamp,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=initializeFirestore(app,{experimentalAutoDetectLongPolling:true});
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const N=n=>"₦"+Number(n||0).toLocaleString("en-NG");
@@ -101,7 +102,7 @@ const art=i=>'<svg class="art" viewBox="0 0 64 64" role="img" aria-hidden="true"
 
 const catOf=p=>Number.isInteger(p.cat)&&p.cat>=0&&p.cat<12?p.cat:11;
 const safeImg=s=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s||"")?s:"";
-const PATHS={home:"M4 11 12 4l8 7v9H4z",search:"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",heart:"M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",chat:"M4 5h16v11H9l-5 4z",user:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6",bell:"M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4",pin:"M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",shield:"M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6zM9 12l2 2 4-4",check:"m5 12 5 5 9-10",plus:"M12 5v14M5 12h14",back:"M15 5l-7 7 7 7",share:"M6 14a2.5 2.5 0 1 0 0-4 2.5 2.5 0 0 0 0 4zM18 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.2 10.9l7.6-4M8.2 13.1l7.6 4",flag:"M5 21V4h12l-2 4 2 4H5",store:"M4 9l1-5h14l1 5M4 9v11h16V9M4 9a3 3 0 0 0 5.3 1.9A3 3 0 0 0 14.7 10.9 3 3 0 0 0 20 9M9 20v-5h6v5",logout:"M9 4H5v16h4M16 8l4 4-4 4M20 12H9",gear:"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",help:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01",clock:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",chev:"m9 5 7 7-7 7",box:"M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8",send:"M4 12 20 4l-4 16-4-6z",x:"M6 6l12 12M18 6 6 18"};
+const PATHS={home:"M4 11 12 4l8 7v9H4z",search:"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",heart:"M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",chat:"M4 5h16v11H9l-5 4z",user:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6",bell:"M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4",pin:"M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",shield:"M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6zM9 12l2 2 4-4",check:"m5 12 5 5 9-10",plus:"M12 5v14M5 12h14",back:"M15 5l-7 7 7 7",share:"M6 14a2.5 2.5 0 1 0 0-4 2.5 2.5 0 0 0 0 4zM18 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.2 10.9l7.6-4M8.2 13.1l7.6 4",flag:"M5 21V4h12l-2 4 2 4H5",store:"M4 9l1-5h14l1 5M4 9v11h16V9M4 9a3 3 0 0 0 5.3 1.9A3 3 0 0 0 14.7 10.9 3 3 0 0 0 20 9M9 20v-5h6v5",logout:"M9 4H5v16h4M16 8l4 4-4 4M20 12H9",gear:"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",help:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01",clock:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",chev:"m9 5 7 7-7 7",box:"M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8",send:"M4 12 20 4l-4 16-4-6z",x:"M6 6l12 12M18 6 6 18",cart:"M3 4h2l2 11h11l2-8H7M9 20h.01M17 20h.01",star:"m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"};
 const I=n=>'<svg class="i" viewBox="0 0 24 24"><path d="'+PATHS[n]+'"/></svg>';
 const S={u:null,name:"",saves:new Set(),follows:new Map(),shops:{}};
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2800)}
@@ -148,16 +149,19 @@ const beat=()=>{if(S.u&&document.visibilityState==="visible")setDoc(doc(db,"pres
 setTimeout(beat,6000);setInterval(beat,120000);addEventListener("visibilitychange",beat);
 
 const id=new URLSearchParams(location.search).get("id"),M=$("m");
-let SH=null,L=[],booted=false,FOL=null,wasF=false,PF={};
+const stars=n=>'<span class="stars" aria-label="'+n+' out of 5">'+"★".repeat(Math.round(n))+"☆".repeat(5-Math.round(n))+'</span>';
+let SH=null,L=[],booted=false,FOL=null,wasF=false,PF={},RV=[];
+const avgR=a=>a.length?a.reduce((s,r)=>s+(Number(r.rating)||0),0)/a.length:0;
+function reviewsHtml(){return RV.length?'<div class="row" style="margin-bottom:6px"><b style="font-size:1.6rem">'+avgR(RV).toFixed(1)+'</b>'+stars(avgR(RV))+'<span class="mu">'+RV.length+' review'+(RV.length===1?"":"s")+'</span></div>'+RV.slice(0,8).map(r=>'<div class="rvw"><div class="row"><b class="sp">'+esc(r.buyerName||"Buyer")+'</b>'+stars(Number(r.rating)||0)+'</div><div class="mu">'+esc(r.pname||"")+' · '+ago(r.createdAt)+'</div><div>'+esc(r.text||"")+'</div></div>').join(""):'<p class="mu" style="margin:0">No reviews yet. Buyers can review a seller after a completed order.</p>'}
 function gone(t){$("hd").innerHTML="";M.innerHTML='<div class="card empty" style="margin-top:20px">'+I("store")+'<h3>'+(t||"Shop not available")+'</h3><p>This shop may not be approved yet, or the link is wrong.</p><a class="btn p" href="marketplace.html">Back to marketplace</a></div>'}
 function paint(){
  const v=SH.verified===true,fl=S.follows.has(id),own=S.u&&S.u.uid===id,ci=Math.max(0,CATS.indexOf(SH.category)),name=esc(SH.shopName);
  const prem=!!(SH.premiumUntil&&SH.premiumUntil.seconds>Date.now()/1000),cvI=safeImg(PF.cover),avI=safeImg(PF.avatar);
  $("hd").innerHTML=(cvI?'<div style="margin:0 -14px 14px;height:130px;border-radius:0 0 22px 22px;overflow:hidden"><img src="'+cvI+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>':'')+'<div class="row" style="gap:14px">'+(avI?'<div class="lt" style="background:#fff"><img src="'+avI+'" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover"></div>':'<div class="lt" style="background:'+TILE[ci%4]+'">'+art(ci)+'</div>')+'<div class="sp"><h1>'+name+'</h1>'+(PF.username?'<div class="s">@'+esc(PF.username)+'</div>':'')+'<div class="s">'+I("pin")+' '+esc(SH.city)+', '+esc(SH.state)+'</div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">'+(v?'<span class="pl">'+I("shield")+' Verified seller</span>':'<span class="s">Not verified</span>')+(prem?'<span class="pl" style="background:#fff;color:#0F3D2E">'+I("check")+' Premium</span>':'')+'</div></div></div>';
  M.innerHTML='<div class="acts">'+(own?'<a class="btn p full" href="seller.html">Open my seller dashboard</a>':'<button class="btn p" data-fl="'+esc(id)+'" data-n="'+name+'" aria-pressed="'+fl+'">'+(fl?"Following":"Follow")+'</button><a class="btn" href="chat.html?to='+encodeURIComponent(id)+'&shop='+encodeURIComponent(SH.shopName)+'">'+I("chat")+' Message</a>')+'<button class="btn full" id="sh">'+I("share")+' Share this shop</button></div>'+
- '<div class="card"><dl style="display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0"><dt class="mu">Category</dt><dd style="margin:0;font-weight:600">'+esc(SH.category||"–")+'</dd><dt class="mu">Location</dt><dd style="margin:0;font-weight:600">'+esc(SH.area||"")+(SH.area?", ":"")+esc(SH.city)+', '+esc(SH.state)+'</dd>'+(PF.bio?'<dt class="mu">About</dt><dd style="margin:0;font-weight:600">'+esc(PF.bio)+'</dd>':'')+'<dt class="mu">Followers</dt><dd style="margin:0;font-weight:600">'+(FOL===null?"–":FOL)+'</dd><dt class="mu">Live products</dt><dd style="margin:0;font-weight:600">'+L.length+'</dd></dl></div>'+
+ '<div class="card"><dl style="display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0"><dt class="mu">Category</dt><dd style="margin:0;font-weight:600">'+esc(SH.category||"–")+'</dd><dt class="mu">Location</dt><dd style="margin:0;font-weight:600">'+esc(SH.area||"")+(SH.area?", ":"")+esc(SH.city)+', '+esc(SH.state)+'</dd>'+(PF.bio?'<dt class="mu">About</dt><dd style="margin:0;font-weight:600">'+esc(PF.bio)+'</dd>':'')+'<dt class="mu">Rating</dt><dd style="margin:0;font-weight:600">'+(RV.length?avgR(RV).toFixed(1)+" ★ ("+RV.length+")":"No reviews yet")+'</dd><dt class="mu">Followers</dt><dd style="margin:0;font-weight:600">'+(FOL===null?"–":FOL)+'</dd><dt class="mu">Live products</dt><dd style="margin:0;font-weight:600">'+L.length+'</dd></dl></div>'+
  '<div class="sec"><h2>Products</h2></div>'+(L.length?'<div class="grid">'+L.map(pcard).join("")+'</div>':'<div class="card empty">'+I("box")+'<h3>No products yet</h3><p>This seller hasn’t published any products.</p></div>')+
- '<div class="note">Naija Mart doesn’t take payment or guarantee delivery. Confirm price and stock with the seller, and never pay in advance to someone you can’t verify.</div>';
+ '<div class="sec"><h2>Reviews</h2></div><div class="card">'+reviewsHtml()+'</div><div class="note">Naija Mart doesn’t take payment or guarantee delivery. Confirm price and stock with the seller, and never pay in advance to someone you can’t verify.</div>';
 }
 async function boot(){
  if(!id)return gone();
@@ -169,9 +173,10 @@ async function boot(){
   L=p.docs.map(norm).sort((a,b)=>sec(b.createdAt)-sec(a.createdAt));
   try{const st=await getDoc(doc(db,"shopStats",id));FOL=st.exists()?Math.max(0,Number(st.data().followers)||0):0}catch(e){FOL=null}
   wasF=S.follows.has(id);
+  try{const rs=await getDocs(query(collection(db,"reviews"),where("sellerId","==",id),limit(100)));RV=rs.docs.map(d=>d.data()).sort((a,b)=>sec(b.createdAt)-sec(a.createdAt))}catch(e){RV=[]}
   try{const pd=await getDoc(doc(db,"profiles",id));PF=pd.exists()?pd.data():{}}catch(e){PF={}}
   paint();
- }catch(e){gone("Couldn’t load this shop. Check your connection.")}
+ }catch(e){gone("Couldn’t load this shop"+(e&&e.code?" ("+e.code+")":"")+". Check your connection and reload.")}
 }
 function onSocial(){if(!SH)return;const now=S.follows.has(id);if(FOL!==null&&now!==wasF){FOL=Math.max(0,FOL+(now?1:-1))}wasF=now;paint()}
 document.addEventListener("click",async e=>{
@@ -179,7 +184,13 @@ document.addEventListener("click",async e=>{
  const d={title:SH.shopName+" on Naija Mart",url:location.href};
  if(navigator.share)navigator.share(d).catch(()=>{});else{try{await navigator.clipboard.writeText(location.href);toast("Link copied")}catch(x){toast("Copy this page’s address to share it")}}
 });
-onAuthStateChanged(auth,async u=>{S.u=u;if(u)await loadSocial();if(!booted){booted=true;boot()}else if(SH)paint()});
+onAuthStateChanged(auth,async u=>{S.u=u;
+ if(!booted){booted=true;boot();if(u)loadSocial().then(()=>{if(SH){wasF=S.follows.has(id);paint()}}).catch(()=>{})}
+ else{if(u)await loadSocial().catch(()=>{});if(SH){wasF=S.follows.has(id);paint()}}
+});
+setTimeout(()=>{if(!booted){booted=true;boot()}},4000);
+setTimeout(()=>{if(!SH&&M.innerHTML.indexOf('class="sk"')>-1)gone("This is taking too long. Check your connection, then reload the page.")},12000);
+addEventListener("error",ev=>{if(!SH&&M.innerHTML.indexOf('class="sk"')>-1)gone("Something went wrong loading this page"+(ev&&ev.message?" ("+String(ev.message).slice(0,80)+")":"")+".")});
 </script>
 </body>
 </html>
