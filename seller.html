@@ -112,6 +112,7 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}.dp{padding:16px 16px calc(16px
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 @media (min-width:640px){.grid{grid-template-columns:repeat(3,1fr)}}
 [hidden]{display:none!important}
+.pl2{display:inline-block;border-radius:99px;padding:3px 12px;font-size:.78rem;font-weight:800}.stars{color:#E2A400;letter-spacing:1px}
 </style>
 </head>
 <body>
@@ -125,8 +126,8 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.5)}.dp{padding:16px 16px calc(16px
 const firebaseConfig={apiKey:"AIzaSyCRQapXUQ32P4tpKaMiS11uccUc-z5k9yg",authDomain:"naija-mart-35ba6.firebaseapp.com",projectId:"naija-mart-35ba6",appId:"1:761759831734:web:2780ba182d5947d0cff817"};
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,addDoc,collection,query,where,getDocs,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+import {getFirestore,initializeFirestore,doc,getDoc,setDoc,updateDoc,addDoc,collection,query,where,getDocs,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=initializeFirestore(app,{experimentalAutoDetectLongPolling:true});
 try{document.documentElement.dataset.theme=localStorage.getItem("nm_theme")==="dark"?"dark":"light"}catch(e){}
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -154,7 +155,7 @@ const art=i=>'<svg class="art" viewBox="0 0 64 64" role="img" aria-hidden="true"
 const safeImg=s=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s||"")?s:"";
 const P={home:"M4 11 12 4l8 7v9H4z",box:"M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8",plus:"M12 5v14M5 12h14",chat:"M4 5h16v11H9l-5 4z",eye:"M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",heart:"M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",users:"M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 7M22 21c0-3-2-5-4-5.5",cart:"M3 4h2l2 11h11l2-8H7M9 20h.01M17 20h.01",chart:"M4 20V10M10 20V4M16 20v-8M22 20H2",store:"M4 9l1-5h14l1 5M4 9v11h16V9M4 9a3 3 0 0 0 5.3 1.9A3 3 0 0 0 14.7 10.9 3 3 0 0 0 20 9M9 20v-5h6v5",gear:"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",logout:"M9 4H5v16h4M16 8l4 4-4 4M20 12H9",search:"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",check:"m5 12 5 5 9-10",lock:"M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z",crown:"M3 8l4 4 5-7 5 7 4-4-2 11H5z",back:"M15 5l-7 7 7 7",pin:"M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",camera:"M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",bell:"M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4",hide:"M3 3l18 18M10.6 6.2A9.7 9.7 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.2 3.7M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.7 9.7 0 0 0 4-.9",share:"M6 14a2.5 2.5 0 1 0 0-4 2.5 2.5 0 0 0 0 4zM18 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.2 10.9l7.6-4M8.2 13.1l7.6 4",user:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6",chev:"m9 5 7 7-7 7",dots:"M12 5h.01M12 12h.01M12 19h.01",pencil:"M4 20h4L19 9l-4-4L4 16zM13 7l4 4",trash:"M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13",cal:"M5 5h14v15H5zM5 10h14M9 3v4M15 3v4",help:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01",moon:"M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z",star:"m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",bag:"M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0"};
 const I=n=>'<svg class="i" viewBox="0 0 24 24"><path d="'+P[n]+'"/></svg>';
-const S={app:null,prof:{},pf:{},shop:{},prods:[],f:"all",q:"",sq:false,ed:null,form:null,imgs:[],pch:false,v:"home",u:null,fol:null,fl:[],fing:null,ch:null,show:true,preq:false,pt:"products",eav:null,ecv:null};
+const S={app:null,prof:{},pf:{},shop:{},prods:[],f:"all",q:"",sq:false,ed:null,form:null,imgs:[],pch:false,v:"home",u:null,fol:null,fl:[],fing:null,ch:null,or:[],rv:[],show:true,preq:false,pt:"products",eav:null,ecv:null};
 
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",3000)}
 function ask(t,m){return new Promise(r=>{$("cft").textContent=t;$("cfm").textContent=m;$("cf").showModal();$("cy").onclick=()=>{$("cf").close();r(true)};$("cn").onclick=()=>{$("cf").close();r(false)}})}
@@ -165,7 +166,10 @@ const premOn=()=>{const t=S.shop&&S.shop.premiumUntil;return !!(t&&t.seconds&&t.
 const nvGet=()=>{try{return Number(localStorage.getItem("nm_nv")||0)}catch(e){return 0}};
 const UN=()=>(S.ch||[]).filter(c=>c.lastFrom&&c.lastFrom!==S.u.uid&&sec(c.lastAt)>sec(c.sellerSeen)).length;
 const NF=()=>S.fl.filter(f=>sec(f.createdAt)>nvGet()).length;
-const bellN=()=>UN()+NF();
+const PO=()=>S.or.filter(o=>o.status==="requested").length;
+const avg=a=>a.length?a.reduce((t,r)=>t+(Number(r.rating)||0),0)/a.length:0;
+const stars=n=>"★".repeat(Math.round(n))+"☆".repeat(5-Math.round(n));
+const bellN=()=>UN()+NF()+PO();
 const ini=s=>String(s||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"?";
 async function loadProducts(){
  const s=await getDocs(query(collection(db,"products"),where("sellerId","==",S.u.uid)));
@@ -178,6 +182,7 @@ function acts(){
  (S.ch||[]).filter(c=>c.lastFrom&&c.lastFrom!==S.u.uid).forEach(c=>o.push({t:sec(c.lastAt),ic:"chat",w:c.buyerName,h:"Message from "+c.buyerName,s:c.lastText,href:"chat.html",un:sec(c.lastAt)>sec(c.sellerSeen)}));
  S.fl.forEach(f=>o.push({t:sec(f.createdAt),ic:"users",w:f.buyerName||"Buyer",h:(f.buyerName||"A buyer")+" followed your shop",s:"New follower",href:"#followers",un:sec(f.createdAt)>nvGet()}));
  S.prods.filter(p=>p.status!=="removed").slice(0,3).forEach(p=>o.push({t:sec(p.createdAt),ic:"box",w:S.app.shopName,h:"You published "+p.name,s:N(p.price),href:"#products",un:false}));
+ S.or.forEach(x=>o.push({t:sec(x.updatedAt||x.createdAt),ic:"cart",w:x.buyerName,h:(x.buyerName||"A buyer")+(x.status==="requested"?" requested ":" · ")+x.pname,s:"Order · "+({requested:"waiting for you",accepted:"accepted",declined:"declined",completed:"completed",cancelled:"cancelled"}[x.status]||x.status),href:"#orders",un:x.status==="requested"}));
  return o.sort((a,b)=>b.t-a.t);
 }
 const actRow=a=>'<'+(a.href[0]==="#"?'button data-go="'+a.href.slice(1)+'"':'a href="'+a.href+'"')+' class="ac'+(a.un?" un":"")+'"><span class="ci">'+esc(ini(a.w))+'</span><span class="sp"><b>'+esc(a.h)+'</b><small>'+esc(a.s)+' · '+ago({seconds:a.t})+'</small></span>'+I(a.ic)+'</'+(a.href[0]==="#"?'button':'a')+'>';
@@ -238,9 +243,9 @@ V.followers=()=>{
 };
 V.profile=()=>{
  const a=S.app,pf=S.pf,ver=a.verified===true,cv=safeImg(pf.cover),bio=pf.bio||a.description||"";
- const tab=S.pt==="reviews"?'<div class="card empty">'+I("star")+'<h3>No reviews yet</h3><p>Reviews from buyers will appear here.</p></div>':S.pt==="about"?'<div class="card"><dl style="display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0"><dt class="mu">Category</dt><dd style="margin:0;font-weight:600">'+esc(a.category)+'</dd><dt class="mu">Location</dt><dd style="margin:0;font-weight:600">'+esc(a.area)+', '+esc(a.city)+', '+esc(a.state)+'</dd><dt class="mu">Address</dt><dd style="margin:0;font-weight:600">'+esc(a.address)+'</dd><dt class="mu">About</dt><dd style="margin:0;font-weight:600">'+esc(bio)+'</dd></dl></div>':(S.prods.filter(p=>inF(p,"active")).length?'<div class="grid">'+S.prods.filter(p=>inF(p,"active")).map(mini).join("")+'</div>':'<div class="card empty">'+I("box")+'<h3>No live products</h3></div>');
+ const tab=S.pt==="reviews"?revList():S.pt==="about"?'<div class="card"><dl style="display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0"><dt class="mu">Category</dt><dd style="margin:0;font-weight:600">'+esc(a.category)+'</dd><dt class="mu">Location</dt><dd style="margin:0;font-weight:600">'+esc(a.area)+', '+esc(a.city)+', '+esc(a.state)+'</dd><dt class="mu">Address</dt><dd style="margin:0;font-weight:600">'+esc(a.address)+'</dd><dt class="mu">About</dt><dd style="margin:0;font-weight:600">'+esc(bio)+'</dd></dl></div>':(S.prods.filter(p=>inF(p,"active")).length?'<div class="grid">'+S.prods.filter(p=>inF(p,"active")).map(mini).join("")+'</div>':'<div class="card empty">'+I("box")+'<h3>No live products</h3></div>');
  return hb("My Profile","more",'<button class="hbi" data-shr="1" aria-label="Share my shop">'+I("share")+'</button>')+'<div class="cv">'+(cv?'<img src="'+cv+'" alt="" loading="lazy">':'')+'</div><div class="pr0"><div class="pav">'+avatar(96)+(ver?'<span class="vt big">'+I("check")+'</span>':'')+'</div><h2 class="pn">'+esc(a.shopName)+(ver?' '+VT:'')+'</h2><div class="un">'+(pf.username?'@'+esc(pf.username):'No username yet')+'</div><button class="btn p" data-go="edit" style="min-width:200px">Edit Profile</button>'+
- '<div class="ps3"><button data-go="followers"><b>'+(S.fol===null?"–":S.fol)+'</b><small>Followers</small></button><div><b>'+(S.fing===null?"–":S.fing)+'</b><small>Following</small></div><div><b>–</b><small>Rating</small></div></div></div>'+
+ '<div class="ps3"><button data-go="followers"><b>'+(S.fol===null?"–":S.fol)+'</b><small>Followers</small></button><div><b>'+(S.fing===null?"–":S.fing)+'</b><small>Following</small></div><div><b>'+(S.rv.length?avg(S.rv).toFixed(1)+" ★":"–")+'</b><small>Rating</small></div></div></div>'+
  '<div class="inf"><p>'+esc(bio)+'</p><div class="il">'+I("pin")+'<span>'+esc(a.city)+', '+esc(a.state)+'</span></div><div class="il">'+I("cal")+'<span>Joined '+(sec(a.createdAt)?new Date(sec(a.createdAt)*1000).toLocaleDateString("en-NG",{month:"short",year:"numeric"}):"recently")+'</span></div><div class="il" style="color:var(--ok);font-weight:700">'+I("check")+'<span>'+(ver?"Verified Seller":"Approved Seller")+'</span></div></div>'+
  '<div class="tabs">'+[["products","Products"],["reviews","Reviews"],["about","About"]].map(x=>'<button data-pt="'+x[0]+'" aria-pressed="'+(S.pt===x[0])+'">'+x[1]+'</button>').join("")+'</div><div class="pad" id="ptab">'+tab+'</div>';
 };
@@ -261,13 +266,18 @@ V.notif=()=>hb("Notifications","settings")+'<div class="pad"><div class="card"><
 V.appear=()=>{const d=document.documentElement.dataset.theme==="dark";return hb("Appearance","settings")+'<div class="pad"><div class="card"><label class="rad"><input type="radio" name="th" data-th="light"'+(d?"":" checked")+'> Light mode</label><label class="rad"><input type="radio" name="th" data-th="dark"'+(d?" checked":"")+'> Dark mode</label></div></div>'};
 V.help=()=>hb("Help","settings")+'<div class="pad"><div class="card faq"><b>Frequently asked questions</b>'+[["How do buyers contact me?","Buyers tap “Message seller” on your product. Their messages appear in your Messages tab."],["Does Naija Mart handle payment?","No. Naija Mart doesn’t take payment or guarantee delivery. You and the buyer agree on price, pickup and delivery."],["Why is a product not showing to buyers?","It may be hidden, out of stock, or removed by the Naija Mart team. Check My Products."],["What is the Verified badge?","Verified Seller is a separate badge given by the Naija Mart team after checks. It is not the same as Premium."]].map(x=>'<details><summary>'+x[0]+'</summary><p>'+x[1]+'</p></details>').join("")+'</div><div class="card"><b>Report a problem</b><div class="msg" id="fm" role="alert"></div><label class="f" for="st" style="margin-top:8px">Topic</label><select class="in" id="st"><option>Something isn’t working</option><option>Report a buyer</option><option>Question about my account</option><option>Other</option></select><label class="f" for="sm">Message</label><textarea class="in" id="sm" maxlength="800" placeholder="Tell us what happened"></textarea><button class="btn p w" data-su="1">Send to Naija Mart</button></div></div>';
 V.more=()=>logoBar()+'<div class="pad"><div class="card"><div class="row">'+avatar(64)+'<div class="sp"><b style="font-size:1.1rem">'+esc(S.app.shopName)+(S.app.verified===true?' '+VT:'')+'</b><div class="mu" style="color:var(--ok);font-weight:600">'+(S.app.verified===true?"Verified Seller":"Approved Seller")+(premOn()?" · Premium":"")+'</div></div></div><button class="btn g1 w" data-go="profile" style="margin-top:12px">View Profile</button></div></div><div class="rws">'+
- rw("store","My Shop","Your public shop page","shop")+rw("box","My Products","","products")+rw("cart","My Orders","","orders")+rw("users","Followers","","followers")+rw("star","Reviews","","reviews")+rw("chart","Analytics","","analytics")+rw("crown","Go Premium","","premium","gold")+rw("gear","Settings","","settings")+rw("logout","Log Out","","out","red")+'</div>';
-V.orders=()=>hb("My Orders","more")+'<div class="pad"><div class="card empty">'+I("cart")+'<h3>No orders yet</h3><p>Order requests aren’t available yet. For now buyers message you directly to agree price, pickup and delivery.</p><a class="btn p" href="chat.html">Open messages</a></div></div>';
-V.reviews=()=>hb("Reviews","more")+'<div class="pad"><div class="card empty">'+I("star")+'<h3>No reviews yet</h3><p>Reviews from buyers will appear here once buyers can leave them.</p></div></div>';
+ rw("store","My Shop","Your public shop page","shop")+rw("box","My Products","","products")+rw("cart","My Orders",PO()?PO()+" new request"+(PO()===1?"":"s"):"","orders")+rw("users","Followers","","followers")+rw("star","Reviews","","reviews")+rw("chart","Analytics","","analytics")+rw("crown","Go Premium","","premium","gold")+rw("gear","Settings","","settings")+rw("logout","Log Out","","out","red")+'</div>';
+const OSTAT={requested:["New request","#F6E9B8","#5C4700"],accepted:["Accepted","#D8EFE2","#145C38"],declined:["Declined","#F7D3D0","#7A1912"],completed:["Completed","#D8EFE2","#145C38"],cancelled:["Cancelled","#E8E4D8","#4A524C"]};
+V.orders=()=>{
+ const L=[...S.or].sort((a,b)=>sec(b.createdAt)-sec(a.createdAt));
+ return hb("Orders","more")+'<div class="pad">'+(L.length?L.map(o=>{const s=OSTAT[o.status]||OSTAT.requested;return '<div class="card"><div class="row"><b class="sp">'+esc(o.pname)+'</b><span class="pl2" style="background:'+s[1]+';color:'+s[2]+'">'+s[0]+'</span></div><div class="mu">'+esc(o.buyerName||"Buyer")+' · Qty '+o.qty+' · '+N((Number(o.pprice)||0)*(Number(o.qty)||1))+' · '+ago(o.createdAt)+'</div>'+(o.note?'<div class="mu" style="margin-top:4px">“'+esc(o.note)+'”</div>':'')+'<div class="row" style="margin-top:10px;flex-wrap:wrap">'+(o.status==="requested"?'<button class="btn p" style="min-height:40px" data-oa="accepted" data-oid="'+o.id+'">Accept</button><button class="btn r" style="min-height:40px" data-oa="declined" data-oid="'+o.id+'">Decline</button>':o.status==="accepted"?'<button class="btn p" style="min-height:40px" data-oa="completed" data-oid="'+o.id+'">Mark completed</button><button class="btn r" style="min-height:40px" data-oa="cancelled" data-oid="'+o.id+'">Cancel</button>':'')+'<a class="btn" style="min-height:40px" href="chat.html">Messages</a></div></div>'}).join(""):'<div class="card empty">'+I("cart")+'<h3>No orders yet</h3><p>When a buyer taps “Request this item” on your product, the request appears here.</p></div>')+'<p class="note">Naija Mart doesn’t take payment. Accept a request, then agree payment and pickup or delivery with the buyer in Messages. Mark it completed when done so the buyer can review you.</p></div>';
+};
+function revList(){return S.rv.length?[...S.rv].sort((a,b)=>sec(b.createdAt)-sec(a.createdAt)).map(r=>'<div class="card"><div class="row"><b class="sp">'+esc(r.buyerName||"Buyer")+'</b><span class="stars">'+stars(Number(r.rating)||0)+'</span></div><div class="mu">'+esc(r.pname||"")+' · '+ago(r.createdAt)+'</div><div style="margin-top:4px">'+esc(r.text||"")+'</div></div>').join(""):'<div class="card empty">'+I("star")+'<h3>No reviews yet</h3><p>Buyers can review you after you mark their order completed.</p></div>'}
+V.reviews=()=>hb("Reviews","more")+'<div class="pad">'+(S.rv.length?'<div class="card"><div class="row"><b style="font-size:2rem">'+avg(S.rv).toFixed(1)+'</b><span class="stars" style="font-size:1.4rem">'+stars(avg(S.rv))+'</span><span class="mu">'+S.rv.length+' review'+(S.rv.length===1?"":"s")+'</span></div></div>':'')+revList()+'</div>';
 V.analytics=()=>{
  const pr=S.prods.filter(p=>p.status!=="removed"),tot=pr.length,by=CATS.map((c,i)=>[c,pr.filter(p=>p.cat===i).length]).filter(x=>x[1]),vw=pr.reduce((t,p)=>t+(Number(p.views)||0),0),lk=pr.reduce((t,p)=>t+Math.max(0,Number(p.saveCount)||0),0),top=[...pr].sort((x,y)=>(Number(y.views)||0)-(Number(x.views)||0)).slice(0,5);
  const c3=(n,l)=>'<div><b>'+n+'</b><small>'+l+'</small></div>';
- return hb("Analytics","more")+'<div class="pad"><div class="st4">'+c3(S.fol===null?"–":S.fol,"Followers")+c3(tot,"Products")+c3(pr.filter(p=>inF(p,"active")).length,"Active")+c3(vw,"Views")+c3(lk,"Likes")+c3(S.ch===null?"–":S.ch.length,"Enquiries")+c3(pr.filter(p=>p.status==="hidden").length,"Hidden")+c3(pr.filter(p=>inF(p,"out")).length,"Out of stock")+c3("–","Orders")+'</div>'+
+ return hb("Analytics","more")+'<div class="pad"><div class="st4">'+c3(S.fol===null?"–":S.fol,"Followers")+c3(tot,"Products")+c3(pr.filter(p=>inF(p,"active")).length,"Active")+c3(vw,"Views")+c3(lk,"Likes")+c3(S.ch===null?"–":S.ch.length,"Enquiries")+c3(pr.filter(p=>p.status==="hidden").length,"Hidden")+c3(pr.filter(p=>inF(p,"out")).length,"Out of stock")+c3(S.or.length,"Orders")+'</div>'+
  '<div class="card"><b>Top products by views</b>'+(top.length?top.map(p=>'<div class="row" style="padding:8px 0;border-top:1px solid var(--ln);margin-top:8px"><span class="sp">'+esc(p.name)+'</span><span class="mu">'+(Number(p.views)||0)+' views · '+Math.max(0,Number(p.saveCount)||0)+' likes</span></div>').join(""):'<p class="mu">No products yet.</p>')+'</div>'+
  '<div class="card"><b>Products by category</b>'+(by.length?by.map(x=>'<div style="margin-top:10px"><div class="row"><span class="sp">'+esc(x[0])+'</span><b>'+x[1]+'</b></div><div class="bar"><i style="width:'+Math.round(x[1]/tot*100)+'%"></i></div></div>').join(""):'<p class="mu">No products yet.</p>')+'</div><p class="note">Views count signed-in buyers who open a product. Likes are buyers who saved it. Enquiries are buyers who messaged you.</p></div>';
 };
@@ -285,7 +295,7 @@ function statusPage(a){
 const NAVMAP={home:"home",notes:"home",products:"products",add:"products"};
 function nav(){const cur=NAVMAP[S.v]||"more";$("bn").firstElementChild.innerHTML=[["home","home","Home"],["products","box","Products"],["add","plus","Add"],["messages","chat","Messages"],["more","user","Account"]].map(n=>n[0]==="add"?'<button class="plus" data-new="1" aria-label="Add product"><span>'+I("plus")+'</span></button>':'<button data-go="'+n[0]+'"'+(cur===n[0]?' aria-current="true"':'')+'>'+I(n[1])+n[2]+(n[0]==="messages"&&UN()?'<i class="bd">'+UN()+'</i>':'')+'</button>').join("")}
 function render(){nav();$("v").innerHTML=V[S.v]();window.scrollTo(0,0)}
-function route(){const h=(location.hash||"#home").slice(1);S.v=V[h]?h:"home";if(S.v==="messages"){history.replaceState(null,"",location.pathname+"#home");location.href="chat.html";return}render()}
+function route(){const h=(location.hash||"#home").slice(1);S.v=V[h]?h:"home";if(S.v==="messages"){history.replaceState(null,"",location.pathname+"#home");location.href="chat.html";return}if(S.v==="add"&&!S.form){S.ed=null;S.form=blank();S.imgs=[];S.pch=false}render()}
 function go(h){if(location.hash==="#"+h)route();else location.hash="#"+h}
 function newP(){S.ed=null;S.form=blank();S.imgs=[];S.pch=false;go("add")}
 async function startEdit(id){
@@ -371,9 +381,10 @@ async function shareShop(){const u=new URL("shop.html?id="+S.u.uid,location.href
 
 /* ---------- events ---------- */
 document.addEventListener("click",async e=>{
- const t=e.target.closest("[data-go],[data-new],[data-f],[data-ed],[data-del],[data-hide],[data-stk],[data-prev],[data-rm],[data-close],[data-out],[data-sq],[data-sh],[data-pt],[data-shr],[data-sp],[data-sa],[data-pw],[data-su],[data-pr],#pub");if(!t)return;
+ const t=e.target.closest("[data-go],[data-new],[data-f],[data-ed],[data-del],[data-hide],[data-stk],[data-prev],[data-rm],[data-close],[data-out],[data-sq],[data-sh],[data-pt],[data-shr],[data-sp],[data-sa],[data-pw],[data-su],[data-pr],[data-oa],#pub");if(!t)return;
  const d=t.dataset;
  if(t.id==="pub")return publish();
+ if(d.oa){const st=d.oa,oid=t.dataset.oid;t.disabled=true;try{await updateDoc(doc(db,"orders",oid),{status:st,updatedAt:serverTimestamp()});const o=S.or.find(x=>x.id===oid);if(o){o.status=st;o.updatedAt={seconds:Math.floor(Date.now()/1000)}}toast({accepted:"Order accepted.",declined:"Order declined.",completed:"Marked as completed. The buyer can now leave a review.",cancelled:"Order cancelled."}[st]);render()}catch(x){toast("That didn’t work. Please try again.");t.disabled=false}return}
  if(d.go==="out"||d.out)return signOut(auth).then(()=>location.replace("auth.html"));
  if(d.go)return go(d.go);
  if(d.new)return newP();
@@ -423,28 +434,32 @@ addEventListener("hashchange",()=>{if(S.app&&S.app.status==="approved")route()})
 const beat=()=>{if(S.u&&document.visibilityState==="visible")setDoc(doc(db,"presence",S.u.uid),{lastSeen:serverTimestamp()},{merge:true}).catch(()=>{})};
 setTimeout(beat,6000);setInterval(beat,120000);addEventListener("visibilitychange",beat);
 
+const T=(p,ms)=>Promise.race([Promise.resolve(p),new Promise((_,rj)=>setTimeout(()=>rj(new Error("timeout")),ms||10000))]);
 onAuthStateChanged(auth,async u=>{
  if(!u)return location.replace("auth.html?role=seller");
  S.u=u;
  try{
-  const a=await getDoc(doc(db,"sellerApplications",u.uid));
+  const a=await T(getDoc(doc(db,"sellerApplications",u.uid)));
   if(!a.exists()){$("load").hidden=true;$("v").hidden=false;$("v").innerHTML=logoBar().replace(bellBtn(),"")+'<div class="pad"><div class="card"><h2>You haven’t applied yet</h2><p class="mu">Tell us about your shop to start selling.</p><a class="btn p w" href="apply.html">Apply to sell</a></div></div>';return}
   S.app=a.data();
-  try{const p=await getDoc(doc(db,"users",u.uid));S.prof=p.exists()?p.data():{}}catch(e){}
+  try{const p=await T(getDoc(doc(db,"users",u.uid)));S.prof=p.exists()?p.data():{}}catch(e){}
   if(S.app.status!=="approved"){$("load").hidden=true;$("v").hidden=false;$("v").innerHTML=statusPage(S.app);return}
-  try{await loadProducts()}catch(e){$("v").hidden=false;$("load").hidden=true;$("v").innerHTML=hb("Seller dashboard")+'<div class="pad"><div class="card empty"><h3>Couldn’t load your products</h3><p>Check your connection, or the latest Firestore rules may not be published yet.</p></div></div>';return}
-  const [pf,sh,fl,fg,ch,pq]=await Promise.allSettled([getDoc(doc(db,"profiles",u.uid)),getDoc(doc(db,"shops",u.uid)),getDocs(query(collection(db,"follows"),where("sellerId","==",u.uid))),getDocs(query(collection(db,"follows"),where("buyerId","==",u.uid))),getDocs(query(collection(db,"chats"),where("sellerId","==",u.uid))),getDoc(doc(db,"premiumRequests",u.uid))]);
+  try{await T(loadProducts())}catch(e){$("v").hidden=false;$("load").hidden=true;$("v").innerHTML=hb("Seller dashboard")+'<div class="pad"><div class="card empty"><h3>Couldn’t load your products</h3><p>Check your connection, or the latest Firestore rules may not be published yet.</p></div></div>';return}
+  const [pf,sh,fl,fg,ch,pq,od,rv]=await Promise.allSettled(([getDoc(doc(db,"profiles",u.uid)),getDoc(doc(db,"shops",u.uid)),getDocs(query(collection(db,"follows"),where("sellerId","==",u.uid))),getDocs(query(collection(db,"follows"),where("buyerId","==",u.uid))),getDocs(query(collection(db,"chats"),where("sellerId","==",u.uid))),getDoc(doc(db,"premiumRequests",u.uid)),getDocs(query(collection(db,"orders"),where("sellerId","==",u.uid))),getDocs(query(collection(db,"reviews"),where("sellerId","==",u.uid)))]).map(x=>T(x)));
   S.pf=pf.status==="fulfilled"&&pf.value.exists()?pf.value.data():{};
   S.shop=sh.status==="fulfilled"&&sh.value.exists()?sh.value.data():{};
   if(fl.status==="fulfilled"){S.fol=fl.value.size;S.fl=fl.value.docs.map(d=>d.data())}
   if(fg.status==="fulfilled")S.fing=fg.value.size;
   if(ch.status==="fulfilled")S.ch=ch.value.docs.map(d=>d.data());
   S.preq=pq.status==="fulfilled"&&pq.value.exists();
-  try{if(S.fol!==null){const st=await getDoc(doc(db,"shopStats",u.uid));const cur=st.exists()?st.data().followers:null;if(cur!==S.fol)await setDoc(doc(db,"shopStats",u.uid),{followers:S.fol})}}catch(e){}
-  try{const p2=await getDoc(doc(db,"presence",u.uid));S.show=p2.exists()?p2.data().show!==false:true}catch(e){}
+  if(od.status==="fulfilled")S.or=od.value.docs.map(d=>({id:d.id,...d.data()}));
+  if(rv.status==="fulfilled")S.rv=rv.value.docs.map(d=>({id:d.id,...d.data()}));
+  try{if(S.fol!==null){const st=await T(getDoc(doc(db,"shopStats",u.uid)));const cur=st.exists()?st.data().followers:null;if(cur!==S.fol)await setDoc(doc(db,"shopStats",u.uid),{followers:S.fol})}}catch(e){}
+  try{const p2=await T(getDoc(doc(db,"presence",u.uid)));S.show=p2.exists()?p2.data().show!==false:true}catch(e){}
   $("load").hidden=true;$("v").hidden=false;$("bn").hidden=false;route();
  }catch(e){$("load").textContent="Couldn’t load your dashboard. Check your connection and reload."}
 });
+setTimeout(()=>{if(!$("load").hidden)$("load").textContent="This is taking too long. Check your connection, then reload the page."},15000);
 </script>
 </body>
 </html>
