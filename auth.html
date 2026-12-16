@@ -45,6 +45,7 @@ input{width:100%;min-height:52px;border-radius:14px;border:1.5px solid var(--ln)
 <div class="wrap">
  <a class="logo" href="index.html"><i>N</i><span>Naija<b>Mart</b></span></a>
 
+ <section id="sg" hidden style="background:#fff;border-radius:22px;padding:22px;box-shadow:0 10px 30px rgba(15,61,46,.12);margin:14px 0;text-align:center"></section>
  <section id="pick">
   <h1>How would you like to join?</h1>
   <p class="mu">Choose one. You can do both later with the same account.</p>
@@ -90,14 +91,18 @@ input{width:100%;min-height:52px;border-radius:14px;border:1.5px solid var(--ln)
 <script type="module">
 const firebaseConfig={apiKey:"AIzaSyCRQapXUQ32P4tpKaMiS11uccUc-z5k9yg",authDomain:"naija-mart-35ba6.firebaseapp.com",projectId:"naija-mart-35ba6",appId:"1:761759831734:web:2780ba182d5947d0cff817"};
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,updateProfile,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,updateProfile,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=i=>document.getElementById(i);
-let role=sessionStorage.getItem("nm_role")||"buyer",busy=false;
-const next=new URLSearchParams(location.search).get("next");
-const pr=new URLSearchParams(location.search).get("role");
-const dest=()=>next==="admin.html"?"admin.html":role==="seller"?"seller.html":"account.html";
+let role="buyer",busy=false,fresh=false;   // the role button only chooses which screen to open. It is never stored.
+const qp=new URLSearchParams(location.search),pr=qp.get("role"),rawNext=qp.get("next")||"";
+const next=/^[a-z0-9_-]+\.html(\?[A-Za-z0-9_=&%.~-]*)?(#[A-Za-z0-9_\/-]*)?$/i.test(rawNext)?rawNext:"";
+async function dest(u){
+ if(next)return next;
+ if(next==="admin.html")return "admin.html";
+ return role==="seller"?"seller.html":"account.html";
+}
 const say=(t,k)=>{const m=$("msg");m.textContent=t;m.className="msg "+k};
 const clear=()=>{$("msg").className="msg"};
 const ERR={"auth/invalid-credential":"That email or password isn’t right. Try again or reset your password.","auth/email-already-in-use":"An account with this email already exists. Try signing in.","auth/weak-password":"Choose a stronger password (at least 8 characters).","auth/invalid-email":"Enter a valid email address.","auth/too-many-requests":"Too many attempts. Please wait a few minutes and try again.","auth/network-request-failed":"No connection. Check your internet and try again."};
@@ -113,7 +118,7 @@ function show(v){
  $("upn").textContent=s?"After this you’ll fill in your shop details. Our team reviews every seller before you can publish products.":"We’ll email you a link to verify your address.";
  clear();
 }
-function choose(r){role=r;sessionStorage.setItem("nm_role",r);$("pick").hidden=true;$("forms").hidden=false;show("up")}
+function choose(r){role=r;$("pick").hidden=true;$("forms").hidden=false;show("up")}
 document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>choose(b.dataset.r));
 $("hv").onclick=()=>{$("pick").hidden=true;$("forms").hidden=false;show("in")};
 $("chg").onclick=()=>{$("forms").hidden=true;$("pick").hidden=false};
@@ -123,7 +128,8 @@ document.querySelectorAll("[data-show]").forEach(b=>b.onclick=()=>{const i=$(b.d
 async function run(btn,fn){clear();if(!navigator.onLine)return say(ERR["auth/network-request-failed"],"err");btn.disabled=true;try{await fn()}catch(e){say(why(e),"err")}finally{btn.disabled=false}}
 $("f-in").onsubmit=e=>{e.preventDefault();run($("b-in"),async()=>{
  if(!$("ie").value||!$("ip").value)return say("Enter your email and password.","err");
- await signInWithEmailAndPassword(auth,$("ie").value.trim(),$("ip").value);
+ fresh=true;
+ try{await signInWithEmailAndPassword(auth,$("ie").value.trim(),$("ip").value)}catch(e){fresh=false;throw e}
 })};
 $("f-up").onsubmit=e=>{e.preventDefault();run($("b-up"),async()=>{
  const n=$("un").value.trim(),em=$("ue").value.trim(),pw=$("up").value;
@@ -138,14 +144,30 @@ $("f-up").onsubmit=e=>{e.preventDefault();run($("b-up"),async()=>{
   await setDoc(doc(db,"users",c.user.uid),{name:n,email:em,phone:$("uph").value.trim(),role:"buyer",createdAt:serverTimestamp()});
   await sendEmailVerification(c.user);
  }finally{busy=false}
- location.replace(dest());
+ location.replace(await dest());
 })};
 $("f-fp").onsubmit=e=>{e.preventDefault();run($("b-fp"),async()=>{
  try{await sendPasswordResetEmail(auth,$("fe").value.trim())}catch(x){if(x.code==="auth/network-request-failed")throw x}
  say("If that email has an account, a reset link is on its way. Check your spam folder too.","ok");
 })};
-onAuthStateChanged(auth,u=>{if(u&&!busy)location.replace(dest())});
+const E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function showSigned(u){
+ let seller=false;
+ try{const d=await getDoc(doc(db,"sellerApplications",u.uid));seller=d.exists()&&d.data().status==="approved"}catch(e){}
+ $("pick").hidden=true;$("forms").hidden=true;
+ const g=$("sg");g.hidden=false;
+ g.innerHTML='<h2 style="margin:0 0 6px">You’re signed in</h2><p style="margin:0 0 14px;color:#6B756E"><b style="color:#1D2822">'+E(u.displayName||u.email)+'</b><br>'+E(u.email)+'<br>'+(seller?"Seller account":"Buyer account")+'</p><a href="'+(seller?"seller.html":"account.html")+'" style="display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:99px;background:#0F3D2E;color:#fff;font-weight:700;margin-bottom:10px">Continue</a><button id="so" type="button" style="width:100%;min-height:50px;border-radius:99px;border:1.5px solid #0F3D2E;background:none;color:#0F3D2E;font-weight:700;cursor:pointer">Sign out and use another account</button>';
+ $("so").onclick=async()=>{try{sessionStorage.clear()}catch(e){}try{["nm_nv","nm_rec2"].forEach(k=>localStorage.removeItem(k))}catch(e){}await signOut(auth);location.replace("auth.html")};
+}
+onAuthStateChanged(auth,async u=>{
+ if(!u||busy)return;
+ if(fresh){location.replace(await dest());return}
+ if(qp.get("switch")==="1"){await signOut(auth);history.replaceState(null,"","auth.html");return}
+ if(next){location.replace(next);return}
+ showSigned(u);
+});
 if(pr==="seller"||pr==="buyer")choose(pr);
+if(next==="admin.html"){$("pick").hidden=true;$("forms").hidden=false;show("in")}
 </script>
 </body>
 </html>
