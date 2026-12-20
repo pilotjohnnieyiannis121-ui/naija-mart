@@ -167,7 +167,7 @@ onAuthStateChanged(auth,async u=>{
  showSigned(u);
 });
 if(pr==="seller"||pr==="buyer")choose(pr);
-if(next==="admin.html"){$("pick").hidden=true;$("forms").hidden=false;show("in")}
+if(next){$("pick").hidden=true;$("forms").hidden=false;show("in")}   // coming back from a page that needs login: show Sign in first
 </script>
 </body>
 </html>
