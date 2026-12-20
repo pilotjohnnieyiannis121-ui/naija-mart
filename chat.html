@@ -71,7 +71,7 @@ dialog{border:0;border-radius:18px;padding:0;width:calc(100% - 22px);max-width:5
 </head>
 <body>
 <div id="lv">
- <div class="gh"><div class="wrap"><div class="tp"><a class="ib" id="bk" href="account.html" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Messages</h1></div>
+ <div class="gh"><div class="wrap"><div class="tp"><a class="ib" id="bk" href="account.html" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Messages</h1></div><div id="idc" style="font-size:.82rem;color:#CFE0D6;margin:2px 4px 0 52px"></div>
  <label class="sb"><svg class="i" viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search conversations" aria-label="Search conversations"></label></div></div>
  <div class="sheet"><div class="wrap"><div class="fc" id="fc"></div><div id="load"><div class="sk2"></div><div class="sk2"></div><div class="sk2"></div></div><div id="ls" hidden></div></div></div>
 </div>
@@ -118,7 +118,7 @@ const ini=s=>String(s||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("")
 const VT='<span class="vt"><svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></span>';
 const ICO={store:'<svg class="i" viewBox="0 0 24 24"><path d="M4 9l1-5h14l1 5M4 9v11h16V9M4 9a3 3 0 0 0 5.3 1.9A3 3 0 0 0 14.7 10.9 3 3 0 0 0 20 9M9 20v-5h6v5"/></svg>',chat:'<svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>'};
 const S={u:null},qs=new URLSearchParams(location.search),toId=qs.get("to"),toShop=(qs.get("shop")||"").slice(0,80),toPid=qs.get("pid");
-let me="",list=[],cur=null,msgs=[],unM=null,unP=null,pres=null,filt="all",qq="",isSeller=false,ctxP=null,lastMark=0,lim=40,stick=true,view="list";
+let me="",myShop="",list=[],cur=null,msgs=[],unM=null,unP=null,pres=null,filt="all",qq="",isSeller=false,ctxP=null,lastMark=0,lim=40,stick=true,view="list";
 const AV={},PRS={};
 const toast=t=>{const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",3000)};
 const myF=c=>c.buyerId===S.u.uid?"buyerSeen":"sellerSeen",otF=c=>c.buyerId===S.u.uid?"sellerSeen":"buyerSeen";
@@ -171,7 +171,7 @@ function drawList(){
 function tick(m,c){return sec(c[otF(c)])>=sec(m.at)&&sec(m.at)>0?'<span class="tk r">✓✓</span>':'<span class="tk">✓</span>'}
 function drawHead(){
  const id=otherId(cur),a=AV[id]||{},st=presTxt(pres)||(a.loc?(kindOf(cur)==="seller"?"Seller · ":"")+a.loc:(kindOf(cur)==="seller"?"Seller":"Customer"));
- const href=kindOf(cur)==="seller"?"shop.html?id="+encodeURIComponent(id):"account.html#person/"+encodeURIComponent(id);
+ const href=kindOf(cur)==="seller"?"shop.html?id="+encodeURIComponent(id):"profile.html?id="+encodeURIComponent(id);
  const w=$("who");w.href=href;
  w.innerHTML=avEl(id,nameOf(cur),42,false)+'<div class="sp"><b><span class="n">'+esc(nameOf(cur))+'</span>'+(a.verified?VT:'')+'</b><small>'+esc(st)+'</small></div>';
 }
@@ -271,20 +271,43 @@ function startLists(){
   onSnapshot(query(collection(db,"chats"),where("sellerId","==",S.u.uid)),s=>{B=s.docs.map(d=>({id:d.id,...d.data()}));merge();g2=true;done()},()=>{g2=true;done()});
  });
 }
+
+/* ---- identity guard: the signed-in account is always read from Firebase Auth, never from a page, product or message ---- */
+let NM_UID=null;
+const nmHere=()=>location.pathname.split("/").pop()+location.search+location.hash;
+function nmToLogin(q){location.replace("auth.html?"+(q?q+"&":"")+"next="+encodeURIComponent(nmHere()))}
+function nmBlock(msg){document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:24px;font-family:system-ui,sans-serif;text-align:center;background:#FBF8F1;color:#1D2822"><div style="max-width:380px"><h2 style="margin:0 0 8px">Your account changed</h2><p style="color:#6B756E">'+msg+'</p><button onclick="location.reload()" style="min-height:48px;padding:0 24px;border:0;border-radius:99px;background:#0F3D2E;color:#fff;font-weight:700;font-size:1rem;cursor:pointer">Reload</button></div></div>'}
+function nmGuard(u,q){
+ if(!u){nmToLogin(q);return false}
+ if(NM_UID&&NM_UID!==u.uid){nmBlock("Another tab or window signed in as a different account"+(u.email?" ("+u.email+")":"")+". Reload to continue as that account, or sign out and sign in again.");return false}
+ NM_UID=u.uid;return true;
+}
+async function nmSignOut(auth,signOut){
+ try{sessionStorage.clear()}catch(e){}
+ try{["nm_nv","nm_rec2"].forEach(k=>localStorage.removeItem(k))}catch(e){}
+ try{await signOut(auth)}catch(e){}
+ location.replace("auth.html");
+}
 onAuthStateChanged(auth,async u=>{
- if(!u)return location.replace("auth.html");
+ if(!nmGuard(u))return;
  S.u=u;
  try{
   try{const p=await T(getDoc(doc(db,"users",u.uid)),8000);me=p.exists()?p.data().name:""}catch(e){}
   me=me||u.displayName||"Buyer";
-  try{const a=await T(getDoc(doc(db,"sellerApplications",u.uid)),8000);isSeller=a.exists()&&a.data().status==="approved"}catch(e){}
+  try{const a=await T(getDoc(doc(db,"sellerApplications",u.uid)),8000);isSeller=a.exists()&&a.data().status==="approved";if(isSeller)myShop=a.data().shopName||"My shop"}catch(e){}
   $("bk").href=isSeller?"seller.html#home":"account.html";
+  $("idc").textContent="Signed in as "+me+" · "+(isSeller?"Seller":"Buyer");
   await Promise.race([startLists(),new Promise(r=>setTimeout(r,6000))]);
-  if(toId&&toId!==u.uid){
-   let name=toShop;try{const s=await T(getDoc(doc(db,"shops",toId)),6000);if(s.exists())name=s.data().shopName}catch(e){}
-   await findCtx();
-   const ex=list.find(c=>c.buyerId===u.uid&&c.sellerId===toId);
-   openChat(ex||{id:u.uid+"_"+toId,buyerId:u.uid,sellerId:toId,buyerName:me,shopName:name||"Seller",isNew:true});
+  if(toId){
+   if(toId===u.uid){toast("You can’t message yourself.");showList();return}
+   const ex=list.find(c=>(c.buyerId===u.uid&&c.sellerId===toId)||(c.sellerId===u.uid&&c.buyerId===toId));
+   if(ex){openChat(ex);return}
+   let tShop=null,tPerson=null;
+   try{const s=await T(getDoc(doc(db,"shops",toId)),6000);if(s.exists()&&s.data().status==="approved")tShop=s.data()}catch(e){}
+   if(!tShop){try{const p=await T(getDoc(doc(db,"people",toId)),6000);if(p.exists())tPerson=p.data()}catch(e){}}
+   if(tShop){await findCtx();openChat({id:u.uid+"_"+toId,buyerId:u.uid,sellerId:toId,buyerName:me,shopName:tShop.shopName||toShop||"Seller",isNew:true})}
+   else if(tPerson&&isSeller){openChat({id:toId+"_"+u.uid,buyerId:toId,sellerId:u.uid,buyerName:tPerson.name||"Customer",shopName:myShop,isNew:true})}
+   else{toast(tPerson?"Only approved sellers can start a conversation with a buyer.":"This person can’t be messaged.");showList()}
   }else showList();
  }catch(e){$("load").hidden=false;$("load").innerHTML='<div class="empty"><h3>Couldn’t load your messages</h3><p>Check your connection, or the latest Firestore rules may not be published yet.</p></div>'}
 });
