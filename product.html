@@ -179,7 +179,7 @@ function paint(){
  '<div class="note">Naija Mart doesn’t take payment or guarantee delivery. Confirm price and stock with the seller, and never pay in advance to someone you can’t verify.</div>'+
  '</div></div>'+
  '<h2 style="font-size:1.3rem;margin:18px 0 8px">Seller reviews</h2><div class="card" id="rvs"><p class="mu" style="margin:0">Loading reviews…</p></div>'+
- '<h2 style="font-size:1.3rem;margin:18px 0 8px">Comments</h2><div class="card">'+(S.u?'<textarea class="in" id="ct" maxlength="300" placeholder="Ask a question or leave a comment"></textarea><button class="btn p" id="cp">Post comment</button>':'<p class="mu" style="margin:0">Sign in to comment. <a href="auth.html" style="color:var(--g2);font-weight:700">Sign in</a></p>')+'<div id="cl" style="margin-top:12px"></div></div>'+
+ '<h2 style="font-size:1.3rem;margin:18px 0 8px">Comments</h2><div class="card">'+(S.u?'<textarea class="in" id="ct" maxlength="300" placeholder="Ask a question or leave a comment"></textarea><button class="btn p" id="cp">Post comment</button>':'<p class="mu" style="margin:0">Sign in to comment. <a href="auth.html?next=product.html%3Fid%3D'+encodeURIComponent(p.id)+'" style="color:var(--g2);font-weight:700">Sign in</a></p>')+'<div id="cl" style="margin-top:12px"></div></div>'+
  '<h2 style="font-size:1.3rem;margin:18px 0 8px">Similar products</h2><div id="sm"><div class="sk"></div></div>';
 }
 async function loadPhotos(){
@@ -201,7 +201,7 @@ const stars=n=>'<span class="stars" aria-label="'+n+' out of 5">'+"★".repeat(M
 async function loadReviews(){
  try{const s=await getDocs(query(collection(db,"reviews"),where("sellerId","==",PR.sellerId),limit(100)));const L=s.docs.map(d=>d.data()).sort((a,b)=>sec(b.createdAt)-sec(a.createdAt));
   const avg=L.length?L.reduce((t,r)=>t+(Number(r.rating)||0),0)/L.length:0,e=$("rvs");if(!e)return;
-  e.innerHTML=L.length?'<div class="row" style="margin-bottom:6px"><b style="font-size:1.6rem">'+avg.toFixed(1)+'</b>'+stars(avg)+'<span class="mu">'+L.length+' review'+(L.length===1?"":"s")+' of this seller</span></div>'+L.slice(0,5).map(r=>'<div class="rvw"><div class="row"><b class="sp">'+esc(r.buyerName||"Buyer")+'</b>'+stars(Number(r.rating)||0)+'</div><div class="mu">'+esc(r.pname||"")+' · '+ago(r.createdAt)+'</div><div>'+esc(r.text||"")+'</div></div>').join(""):'<p class="mu" style="margin:0">No reviews yet. Buyers can leave a review after the seller completes their order.</p>';
+  e.innerHTML=L.length?'<div class="row" style="margin-bottom:6px"><b style="font-size:1.6rem">'+avg.toFixed(1)+'</b>'+stars(avg)+'<span class="mu">'+L.length+' review'+(L.length===1?"":"s")+' of this seller</span></div>'+L.slice(0,5).map(r=>'<div class="rvw"><div class="row"><b class="sp">'+esc(r.buyerName||"Buyer")+'</b>'+stars(Number(r.rating)||0)+'</div><div class="mu">'+esc(r.pname||"")+' · '+ago(r.createdAt)+'</div><div>'+esc(r.text||"")+'</div></div>').join(""):'<p class="mu" style="margin:0">No reviews yet. Be the first to rate this seller.</p>';
  }catch(x){const e=$("rvs");if(e)e.innerHTML='<p class="mu" style="margin:0">Couldn’t load reviews.</p>'}
  {const e=$("rvs");if(e&&PR)e.insertAdjacentHTML("beforeend",'<div style="margin-top:10px"><a class="btn s" href="shop.html?id='+encodeURIComponent(PR.sellerId)+'#review">Rate this seller</a></div>')}
 }
