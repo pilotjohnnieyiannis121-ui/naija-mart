@@ -122,7 +122,7 @@ const I=n=>'<svg class="i" viewBox="0 0 24 24"><path d="'+P[n]+'"/></svg>';
 const S={u:null,name:"",app:null,isSeller:false,follows:new Set(),likes:new Set(),clikes:new Set(),shops:{},profs:{},prods:{},mine:null,posts:[],cursor:null,more:false,tab:"all",loading:false,loaded:false,view:"feed",cur:null,single:null,cm:[],cmCursor:null,cmMore:false,csort:"rel",exp:{},reply:null,cimg:"",nl:[],allShops:null,q:"",err:"",em:false,lb:null};
 const C={text:"",imgs:[],prod:"",vlink:"",busy:false};
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",3000)}
-const need=()=>{toast("Sign in to continue");setTimeout(()=>location.href="auth.html",900)};
+const need=()=>{toast("Sign in to continue");setTimeout(()=>location.href="auth.html?next="+encodeURIComponent(location.pathname.split("/").pop()+location.hash),900)};
 function ask(t,m){return new Promise(r=>{$("dp").innerHTML='<h3 style="margin-bottom:6px">'+esc(t)+'</h3><p class="mu" style="margin:0 0 16px">'+esc(m)+'</p><div style="display:flex;gap:10px"><button class="btn" id="an" style="flex:1">Cancel</button><button class="btn p" id="ay" style="flex:1">Confirm</button></div>';$("dg").showModal();$("ay").onclick=()=>{$("dg").close();r(true)};$("an").onclick=()=>{$("dg").close();r(false)}})}
 const sheet=h=>{$("dp").innerHTML=h;$("dg").showModal()};
 const closeSheet=()=>{try{$("dg").close()}catch(e){}};
@@ -466,7 +466,7 @@ const go=h=>{if(location.hash==="#"+h)route();else location.hash="#"+h};
 document.addEventListener("click",async e=>{
  const t=e.target.closest("[data-go],[data-tab],[data-lk],[data-cmt],[data-sh],[data-pm],[data-more],[data-fl],[data-lb],[data-moreposts],[data-retry],[data-edit],[data-saveedit],[data-delp],[data-rep],[data-sendrep],[data-x],[data-publish],[data-rmimg],[data-cl],[data-rp],[data-dc],[data-vr],[data-morecm],[data-norp],[data-nocimg],[data-cimg],[data-em],[data-emo],[data-send],[data-nt],[data-readall],[data-out]");
  if(!t)return;const d=t.dataset;
- if(d.out!==undefined)return signOut(auth).then(()=>location.replace("auth.html"));
+ if(d.out!==undefined)return nmSignOut(auth,signOut);
  if(d.x!==undefined)return closeSheet();
  if(d.go){if(d.t){S.tab=d.t;if(S.view!=="feed"||location.hash!=="#feed"){S.view="feed";S.loaded=false;S.posts=[];S.cursor=null;S.err="";location.hash="#feed";if(location.hash==="#feed")route();return}S.loaded=false;S.posts=[];S.cursor=null;render();loadPosts(true);return}return go(d.go)}
  if(d.tab){S.tab=d.tab;S.loaded=false;S.posts=[];S.cursor=null;S.err="";render();loadPosts(true);return}
@@ -549,7 +549,26 @@ async function afterSignIn(u){
  if(S.isSeller&&!S.profs[u.uid]){try{const p=await T(getDoc(doc(db,"profiles",u.uid)),6000);S.profs[u.uid]=p.exists()?p.data():{}}catch(e){S.profs[u.uid]={}}}
  if(S.tab==="fol"&&S.view==="feed"){S.loaded=false;loadPosts(true)}else if(S.view==="feed")render();
 }
+
+/* ---- identity guard: the signed-in account is always read from Firebase Auth, never from a page, product or message ---- */
+let NM_UID=null;
+const nmHere=()=>location.pathname.split("/").pop()+location.search+location.hash;
+function nmToLogin(q){location.replace("auth.html?"+(q?q+"&":"")+"next="+encodeURIComponent(nmHere()))}
+function nmBlock(msg){document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:24px;font-family:system-ui,sans-serif;text-align:center;background:#FBF8F1;color:#1D2822"><div style="max-width:380px"><h2 style="margin:0 0 8px">Your account changed</h2><p style="color:#6B756E">'+msg+'</p><button onclick="location.reload()" style="min-height:48px;padding:0 24px;border:0;border-radius:99px;background:#0F3D2E;color:#fff;font-weight:700;font-size:1rem;cursor:pointer">Reload</button></div></div>'}
+function nmGuard(u,q){
+ if(!u){nmToLogin(q);return false}
+ if(NM_UID&&NM_UID!==u.uid){nmBlock("Another tab or window signed in as a different account"+(u.email?" ("+u.email+")":"")+". Reload to continue as that account, or sign out and sign in again.");return false}
+ NM_UID=u.uid;return true;
+}
+async function nmSignOut(auth,signOut){
+ try{sessionStorage.clear()}catch(e){}
+ try{["nm_nv","nm_rec2"].forEach(k=>localStorage.removeItem(k))}catch(e){}
+ try{await signOut(auth)}catch(e){}
+ location.replace("auth.html");
+}
 onAuthStateChanged(auth,u=>{
+ if(u&&NM_UID&&NM_UID!==u.uid){nmBlock("Another tab or window signed in as a different account"+(u.email?" ("+u.email+")":"")+". Reload to continue.");return}
+ if(u)NM_UID=u.uid;else NM_UID=null;
  if(!booted){booted=true;route()}
  if(u)afterSignIn(u).catch(()=>{});
  else{S.u=null;S.isSeller=false;S.follows=new Set();S.likes=new Set();S.clikes=new Set();S.nl=[];if(S.view!=="c")render();else drawBar()}
